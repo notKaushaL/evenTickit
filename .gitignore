@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+coverage/
+.env
+.env.local
+.env.*.local
+backend/src/generated/
+*.log
+.DS_Store
+Thumbs.db
+*.bundle

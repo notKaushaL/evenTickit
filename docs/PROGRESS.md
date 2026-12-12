@@ -1,0 +1,43 @@
+# Seatgrid — Project Progress
+
+## Setup
+
+| # | Task | Status | Tests | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| S1 | Repo, docs, AGENTS.md, skills & `.gitignore` | Done | — | Initialized docs & agent workflow |
+| S2 | Local PostgreSQL `events_dev` & `events_test` DBs | Todo | — | Create databases and verify connection |
+| S3 | Backend scaffold (`Express`, `TS`, `Prisma 7`, `Vitest`) & init migration | Todo | — | Scaffold `backend/` and run initial migration |
+| S4 | `DESIGN.md` & frontend scaffold (`React`, `Vite`, `Tailwind`, `shadcn/ui`) | Todo | — | Design tokens + `frontend/` setup |
+
+## Backend TDD Milestones
+
+| # | Task | Status | Tests | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | Health route + `AppError` classes + `errorHandler` | Todo | — | `GET /api/health` |
+| 2 | `POST /api/auth/register` | Todo | — | User signup, bcryptjs, JWT, no `ADMIN` escalation |
+| 3 | `POST /api/auth/login` + `authenticate` & `requireAdmin` + `prisma/seed.ts` | Todo | — | Auth middleware & idempotent admin seed |
+| 4 | `POST /api/events` | Todo | — | Admin event creation & `eventCode` normalization |
+| 5 | `GET /api/events` + `GET /api/events/search` | Todo | — | Upcoming events & multi-filter search |
+| 6 | `PUT /api/events/:id` + `DELETE /api/events/:id` | Todo | — | Update rules & delete conflict guard |
+| 7 | `POST /api/events/:id/book` | Todo | — | Transactional conditional seat decrement & snapshot |
+| 8 | `POST /api/events/:id/add-seats` | Todo | — | Admin atomic seat increment |
+| 9 | `GET /api/bookings/me` + `POST /api/bookings/:id/cancel` | Todo | — | User bookings list & transactional cancellation |
+| 10 | Concurrency integration tests (`Promise.all` double-book & double-cancel) | Todo | — | Parallel race-condition verification on `events_test` |
+
+## Frontend Views
+
+| # | Task | Status | Tests | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| F1 | Auth (`/login`, `/register`) + `ProtectedRoute` | Todo | — | JWT persistence, role-aware navigation |
+| F2 | Events dashboard + search/filter bar (`/`) | Todo | — | Upcoming events + live search filters |
+| F3 | Booking modal with live total & disabled states | Todo | — | Sold-out & past-event guards |
+| F4 | My Bookings ticket-stub cards + cancel confirmation (`/bookings`) | Todo | — | Dashed vertical divider & status/time cancel guard |
+| F5 | Admin CRUD table + add/edit/delete/add-seats modals (`/admin`) | Todo | — | Admin-only management UI |
+
+## Release
+
+| # | Task | Status | Tests | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| R1 | Final-review audit | Todo | — | Pass/Fail audit via `final-review` skill |
+| R2 | Deployment | Todo | — | Production build, env config & hosted deploy |
+| R3 | `README.md` with setup, screenshots & coverage report | Todo | — | Final documentation polish |
