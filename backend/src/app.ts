@@ -9,6 +9,13 @@ import { AuthController } from "./modules/auth/auth.controller.js";
 import { PrismaAuthRepository } from "./modules/auth/auth.repository.js";
 import { createAuthRouter } from "./modules/auth/auth.routes.js";
 import { AuthService } from "./modules/auth/auth.service.js";
+import { BookingsController } from "./modules/bookings/bookings.controller.js";
+import { PrismaBookingRepository } from "./modules/bookings/bookings.repository.js";
+import {
+  createBookingsRouter,
+  createEventBookingsRouter,
+} from "./modules/bookings/bookings.routes.js";
+import { BookingsService } from "./modules/bookings/bookings.service.js";
 import { EventsController } from "./modules/events/events.controller.js";
 import { PrismaEventRepository } from "./modules/events/events.repository.js";
 import { createEventsRouter } from "./modules/events/events.routes.js";
@@ -18,6 +25,8 @@ export interface CreateAppOptions {
   corsOrigin?: string;
   authRouter?: Router;
   eventsRouter?: Router;
+  bookingsRouter?: Router;
+  eventBookingsRouter?: Router;
 }
 
 /** Builds and configures the Express application with security middleware, routes, and error handling. */
@@ -48,6 +57,17 @@ export function createApp(options: CreateAppOptions = {}): Express {
     );
 
   app.use("/api/auth", authRouter);
+
+  const bookingsController = new BookingsController(
+    new BookingsService(new PrismaBookingRepository(prisma)),
+  );
+
+  const bookingsRouter = options.bookingsRouter ?? createBookingsRouter(bookingsController);
+  const eventBookingsRouter =
+    options.eventBookingsRouter ?? createEventBookingsRouter(bookingsController);
+
+  app.use("/api/bookings", bookingsRouter);
+  app.use("/api/events", eventBookingsRouter);
 
   const eventsRouter =
     options.eventsRouter ??
