@@ -31,8 +31,8 @@
 | F1 | Auth (`/login`, `/register`) + `ProtectedRoute` | Done | — | `/login`, `/register`, `Navbar`, `ProtectedRoute`, loading & inline error states |
 | F2 | Events dashboard + search/filter bar (`/`) | Done | — | Upcoming events grid, live search filters, loading/empty/error states |
 | F3 | Booking modal with live total & disabled states | Done | — | Venue/date summary, quantity stepper, live total, toast & list refresh |
-| F4 | My Bookings ticket-stub cards + cancel confirmation (`/bookings`) | Todo | — | Dashed vertical divider & status/time cancel guard |
-| F5 | Admin CRUD table + add/edit/delete/add-seats modals (`/admin`) | Todo | — | Admin-only management UI |
+| F4 | My Bookings ticket-stub cards + cancel confirmation (`/bookings`) | Done | — | Ticket-stub cards, dashed divider, cancel confirmation, loading/empty/error states |
+| F5 | Admin CRUD table + add/edit/delete/add-seats modals (`/admin`) | Done | — | Admin guard, stat bar, event table, create/edit/add-seats/delete dialogs |
 
 ## Release
 

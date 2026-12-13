@@ -10,17 +10,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { EVENT_CATEGORY_OPTIONS } from "@/lib/eventCategories";
 import type { EventFilterDraft } from "@/lib/eventFilters";
 import type { EventCategory } from "@/types/api";
 
 const CATEGORY_OPTIONS: Array<{ value: EventCategory | "ALL"; label: string }> = [
   { value: "ALL", label: "All" },
-  { value: "CONCERT", label: "Concert" },
-  { value: "CONFERENCE", label: "Conference" },
-  { value: "SPORTS", label: "Sports" },
-  { value: "THEATRE", label: "Theatre" },
-  { value: "WORKSHOP", label: "Workshop" },
-  { value: "OTHER", label: "Other" },
+  ...EVENT_CATEGORY_OPTIONS,
 ];
 
 interface EventsFilterFormProps {

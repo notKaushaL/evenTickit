@@ -1,10 +1,12 @@
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { AdminRoute } from "@/components/AdminRoute";
 import { Navbar } from "@/components/Navbar";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AdminPage } from "@/pages/AdminPage";
+import { BookingsPage } from "@/pages/BookingsPage";
+import { EventsPage } from "@/pages/EventsPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
-import { EventsPage } from "@/pages/EventsPage";
 
 function AppShell() {
   return (
@@ -12,36 +14,6 @@ function AppShell() {
       <Navbar />
       <Outlet />
     </div>
-  );
-}
-
-function ViewPlaceholder({
-  title,
-  description,
-  milestone,
-}: {
-  title: string;
-  description: string;
-  milestone: string;
-}) {
-  return (
-    <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-[20px] leading-[26px] font-semibold tracking-[-0.02em]">
-            {title}
-          </CardTitle>
-          <CardDescription className="text-[13px] leading-[18px] text-on-surface-variant">
-            {description}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="font-mono text-[12px] leading-[16px] text-muted-text uppercase">
-            Scheduled in view {milestone}
-          </p>
-        </CardContent>
-      </Card>
-    </main>
   );
 }
 
@@ -54,28 +26,10 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route path="/" element={<EventsPage />} />
-          <Route
-            path="/bookings"
-            element={
-              <ViewPlaceholder
-                title="My Bookings"
-                description="Your confirmed and cancelled ticket stubs will appear here."
-                milestone="F4"
-              />
-            }
-          />
+          <Route path="/bookings" element={<BookingsPage />} />
 
-          <Route element={<ProtectedRoute requireAdmin />}>
-            <Route
-              path="/admin"
-              element={
-                <ViewPlaceholder
-                  title="Manage Events"
-                  description="Admin event management table and controls will appear here."
-                  milestone="F5"
-                />
-              }
-            />
+          <Route element={<AdminRoute />}>
+            <Route path="/admin" element={<AdminPage />} />
           </Route>
         </Route>
       </Route>
