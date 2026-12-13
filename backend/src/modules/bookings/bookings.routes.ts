@@ -15,8 +15,7 @@ export function createBookingsRouter(controller: BookingsController): Router {
 export function createEventBookingsRouter(controller: BookingsController): Router {
   const router = Router();
 
-  router.use(authenticate);
-  router.post("/:id/book", controller.book);
+  router.post("/:id/book", authenticate, controller.book);
 
   return router;
 }
