@@ -8,6 +8,17 @@ export const registerSchema = z.object({
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Valid email is required"),
+  password: z.string().min(1, "Password is required"),
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;
+
 export function validateRegisterInput(payload: unknown): RegisterInput {
   return registerSchema.parse(payload);
+}
+
+export function validateLoginInput(payload: unknown): LoginInput {
+  return loginSchema.parse(payload);
 }
