@@ -28,7 +28,7 @@
 
 | # | Task | Status | Tests | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| F1 | Auth (`/login`, `/register`) + `ProtectedRoute` | Todo | — | JWT persistence, role-aware navigation |
+| F1 | Auth (`/login`, `/register`) + `ProtectedRoute` | Done | — | `/login`, `/register`, `Navbar`, `ProtectedRoute`, loading & inline error states |
 | F2 | Events dashboard + search/filter bar (`/`) | Todo | — | Upcoming events + live search filters |
 | F3 | Booking modal with live total & disabled states | Todo | — | Sold-out & past-event guards |
 | F4 | My Bookings ticket-stub cards + cancel confirmation (`/bookings`) | Todo | — | Dashed vertical divider & status/time cancel guard |

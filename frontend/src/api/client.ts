@@ -47,6 +47,22 @@ export class ApiClientError extends Error {
   }
 }
 
+export function formatApiErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof ApiClientError) {
+    if (Array.isArray(err.details) && err.details.length > 0) {
+      const firstDetail = err.details[0] as { message?: unknown };
+      if (firstDetail && typeof firstDetail.message === "string" && firstDetail.message.trim()) {
+        return firstDetail.message;
+      }
+    }
+    return err.message;
+  }
+  if (err instanceof Error && err.message.trim()) {
+    return err.message;
+  }
+  return fallback;
+}
+
 async function parseErrorResponse(res: Response): Promise<ApiClientError> {
   try {
     const raw = await res.text();
