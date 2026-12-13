@@ -1,0 +1,191 @@
+import type {
+  AddSeatsInput,
+  ApiErrorResponse,
+  AuthResponse,
+  BookingResponse,
+  BookingsResponse,
+  BookTicketsInput,
+  CreateEventInput,
+  EventResponse,
+  EventSearchParams,
+  EventsResponse,
+  HealthResponse,
+  LoginInput,
+  RegisterInput,
+  UpdateEventInput,
+} from "@/types/api";
+
+export const AUTH_TOKEN_STORAGE_KEY = "seatgrid_token";
+
+const DEFAULT_API_URL = "http://localhost:4000/api";
+
+function getApiBaseUrl(): string {
+  const configured = import.meta.env.VITE_API_URL;
+  const base = typeof configured === "string" && configured.trim() ? configured.trim() : DEFAULT_API_URL;
+  return base.replace(/\/+$/, "");
+}
+
+export function getStoredToken(): string | null {
+  try {
+    return window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export class ApiClientError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly details: unknown;
+
+  constructor(status: number, code: string, message: string, details: unknown = null) {
+    super(message);
+    this.name = "ApiClientError";
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+async function parseErrorResponse(res: Response): Promise<ApiClientError> {
+  try {
+    const raw = await res.text();
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<ApiErrorResponse>;
+      if (parsed.error && typeof parsed.error.message === "string") {
+        return new ApiClientError(
+          res.status,
+          typeof parsed.error.code === "string" ? parsed.error.code : "API_ERROR",
+          parsed.error.message,
+          parsed.error.details ?? null,
+        );
+      }
+    }
+  } catch {
+    // Fall back to HTTP status text when response body is not JSON.
+  }
+
+  return new ApiClientError(res.status, "HTTP_ERROR", res.statusText || "Request failed", null);
+}
+
+export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const url = `${getApiBaseUrl()}${normalizedPath}`;
+
+  const headers = new Headers(init.headers);
+  if (init.body !== undefined && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const token = getStoredToken();
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url, { ...init, headers });
+  } catch {
+    throw new ApiClientError(
+      0,
+      "NETWORK_ERROR",
+      "Unable to reach the server. Please check your connection.",
+      null,
+    );
+  }
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  return (await response.json()) as T;
+}
+
+function buildSearchQuery(params: EventSearchParams): string {
+  const query = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null) {
+      continue;
+    }
+    const str = String(value).trim();
+    if (str.length > 0) {
+      query.set(key, str);
+    }
+  }
+
+  const qs = query.toString();
+  return qs ? `?${qs}` : "";
+}
+
+export const authApi = {
+  register(input: RegisterInput): Promise<AuthResponse> {
+    return apiRequest<AuthResponse>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  login(input: LoginInput): Promise<AuthResponse> {
+    return apiRequest<AuthResponse>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+};
+
+export const eventsApi = {
+  list(): Promise<EventsResponse> {
+    return apiRequest<EventsResponse>("/events");
+  },
+  search(params: EventSearchParams): Promise<EventsResponse> {
+    return apiRequest<EventsResponse>(`/events/search${buildSearchQuery(params)}`);
+  },
+  create(input: CreateEventInput): Promise<EventResponse> {
+    return apiRequest<EventResponse>("/events", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  update(id: string, input: UpdateEventInput): Promise<EventResponse> {
+    return apiRequest<EventResponse>(`/events/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(input),
+    });
+  },
+  remove(id: string): Promise<void> {
+    return apiRequest<void>(`/events/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+  book(id: string, input: BookTicketsInput): Promise<BookingResponse> {
+    return apiRequest<BookingResponse>(`/events/${encodeURIComponent(id)}/book`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  addSeats(id: string, input: AddSeatsInput): Promise<EventResponse> {
+    return apiRequest<EventResponse>(`/events/${encodeURIComponent(id)}/add-seats`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+};
+
+export const bookingsApi = {
+  listMine(): Promise<BookingsResponse> {
+    return apiRequest<BookingsResponse>("/bookings/me");
+  },
+  cancel(id: string): Promise<BookingResponse> {
+    return apiRequest<BookingResponse>(`/bookings/${encodeURIComponent(id)}/cancel`, {
+      method: "POST",
+    });
+  },
+};
+
+export function fetchHealth(): Promise<HealthResponse> {
+  return apiRequest<HealthResponse>("/health");
+}
