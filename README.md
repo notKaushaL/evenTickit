@@ -2,6 +2,9 @@
 
 Seatgrid is a full-stack event ticketing platform built with **Express, TypeScript, PostgreSQL, Prisma 7, React, Vite, Tailwind CSS, and shadcn/ui**. Users can discover upcoming events, book seats with live totals, and manage their bookings. Admins get a dedicated console for publishing events, adjusting availability, and managing the catalog.
 
+- **Live App (Vercel):** https://seatgrid.vercel.app
+- **Live API Health (Railway):** https://seatgrid-api-production.up.railway.app/api/health
+
 ## Screenshots
 
 | Upcoming Events | Booking Modal |
@@ -243,63 +246,47 @@ routes → thin controller → Zod validator → service → repository
 
 ## Deployment
 
-**Live links** — replace these placeholders after your first deploy:
+Live production deployment verified end-to-end:
 
-| Service | URL |
+| Service | URL / Details |
 | :--- | :--- |
-| Frontend (Vercel) | `https://<your-app>.vercel.app` |
-| API (Render) | `https://<your-service>.onrender.com/api` |
-| Database (Neon) | Managed PostgreSQL (connection string kept in host env vars) |
+| Frontend (Vercel) | https://seatgrid.vercel.app |
+| API (Railway) | https://seatgrid-api-production.up.railway.app/api ([/api/health](https://seatgrid-api-production.up.railway.app/api/health)) |
+| Database (Railway PostgreSQL) | Managed PostgreSQL (`postgres-ssl:18`, connected via `${{Postgres.DATABASE_URL}}`) |
 
-### 1. Database — Neon PostgreSQL
+### 1. Database & Backend — Railway
 
-Create a free Neon project and copy both connection strings:
-
-- **Pooled** URL (hostname contains `-pooler`) → `DATABASE_URL`
-- **Direct** URL (pooling off) → `DIRECT_URL`
-
-If `pg` logs an SSL `channel_binding` error, remove `&channel_binding=require` from both URLs.
-
-### 2. Backend — Render
-
-| Field | Value |
-| :--- | :--- |
-| Root Directory | `backend` |
-| Runtime | Node |
-| Build Command | `npm install --include=dev && npm run build && npx prisma migrate deploy` |
-| Start Command | `npm start` (runs `node dist/server.js`) |
-
-Environment variables:
+1. Provision a PostgreSQL service (`Postgres`) inside the Railway project.
+2. Create the backend service (`seatgrid-api`) with:
+   - **Root Directory:** `/backend`
+   - **Build Command:** `npm install --include=dev && npm run build` (runs `prisma generate && tsc` while keeping `tsx` and `prisma` installed for pre-deploy)
+   - **Pre-deploy Command:** `npx prisma migrate deploy && npm run prisma:seed`
+   - **Start Command:** `npm start` (`node dist/server.js`)
+   - **Healthcheck Path:** `/api/health`
+3. Configure service environment variables on Railway:
 
 ```text
 NODE_ENV=production
-DATABASE_URL=<Neon pooled URL>
-DIRECT_URL=<Neon direct URL>
+DATABASE_URL=${{Postgres.DATABASE_URL}}
+DIRECT_URL=${{Postgres.DATABASE_URL}}
 JWT_SECRET=<64-char random hex>
 JWT_EXPIRES_IN=7d
-CORS_ORIGIN=https://<your-app>.vercel.app
+CORS_ORIGIN=https://seatgrid.vercel.app
+ADMIN_NAME=Seatgrid Admin
+ADMIN_EMAIL=admin@seatgrid.local
+ADMIN_PASSWORD=<strong demo password>
 ```
 
-Seed the hosted database once from your machine:
+The pre-deploy hook runs `prisma migrate deploy` and idempotently executes `prisma/seed.ts` to ensure `admin@seatgrid.local` and the initial sample events exist without overwriting existing seat counts.
 
-```powershell
-cd backend
-$env:DATABASE_URL="<Neon pooled URL>"
-$env:DIRECT_URL="<Neon direct URL>"
-$env:ADMIN_NAME="Seatgrid Admin"
-$env:ADMIN_EMAIL="admin@seatgrid.local"
-$env:ADMIN_PASSWORD="<strong demo password>"
-npm run prisma:seed
-Remove-Item Env:DATABASE_URL, Env:DIRECT_URL, Env:ADMIN_NAME, Env:ADMIN_EMAIL, Env:ADMIN_PASSWORD
-```
+### 2. Frontend — Vercel
 
-### 3. Frontend — Vercel
+1. Create a Vercel project with Vite framework settings (`npm run build`, output directory `dist`).
+2. Add `VITE_API_URL=https://seatgrid-api-production.up.railway.app/api` as a project environment variable before building.
+3. Keep `frontend/.vercelignore` in place (`.env`, `.env.*`, `!.env.example`, `dist`, `node_modules`) so local development `.env` files are never uploaded during CLI deploys.
+4. `frontend/vercel.json` rewrites all paths to `/index.html`, so `/bookings` and `/admin` work cleanly on direct loads and hard refreshes.
 
-1. Import the repository into Vercel and set the project root to `frontend`.
-2. Add `VITE_API_URL=https://<your-service>.onrender.com/api` as a build environment variable.
-3. Deploy. `frontend/vercel.json` rewrites all paths to `/index.html`, so `/bookings` and `/admin` resolve on hard refresh.
-
-After changing `VITE_API_URL`, trigger a redeploy because Vite bakes env vars in at build time. The first request to a sleeping Render Free instance can take 30–50 seconds.
+After changing `VITE_API_URL`, trigger a fresh production build because Vite bakes env vars in at build time.
 
 ### Local production build
 
@@ -313,7 +300,7 @@ npm --prefix frontend run build
 ### Tools Used
 - **Gemini (Web):** Brainstormed the tech stack choice (Node.js/TypeScript over Ruby on Rails), edge cases (atomic inventory updates, booking price snapshots, delete protection, error envelope), monochrome off-white design tokens, and step-by-step execution plan.
 - **Google Stitch:** Generated the initial monochrome web screens for Seatgrid and derived the `DESIGN.md` design tokens.
-- **Google Antigravity (Gemini 4 Hydrogen):** Initialized the repository spec/workflow files (`AGENTS.md`, `docs/SPEC.md`, `docs/PROGRESS.md`, `.agents/skills/`), scaffolded the Express/TypeScript/Prisma 7 backend and Vite/React/Tailwind v4 frontend, built Milestone 1 (health + error handler), Milestones 2–3 (auth endpoints, JWT/admin middleware, idempotent admin seed), frontend view F1 (auth pages, navbar, protected routes), and performed final verification (dual-stack Windows localhost binding fix, `start-dev.ps1` launcher, live HTTP smoke tests, and documentation/log packaging).
+- **Google Antigravity (Gemini 4 Hydrogen):** Initialized the repository spec/workflow files (`AGENTS.md`, `docs/SPEC.md`, `docs/PROGRESS.md`, `.agents/skills/`), scaffolded the Express/TypeScript/Prisma 7 backend and Vite/React/Tailwind v4 frontend, built Milestone 1 (health + error handler), Milestones 2–3 (auth endpoints, JWT/admin middleware, idempotent admin seed), frontend view F1 (auth pages, navbar, protected routes), and performed final verification (dual-stack Windows localhost binding fix, `start-dev.ps1` launcher, live HTTP smoke tests, Railway + Vercel production deployment, and documentation/log packaging).
 - **OpenCode CLI (`DeepSeek V4.1 Flash Free`):** Completed the remaining backend features under Red-Green-Refactor TDD (Events CRUD/search, Bookings, add-seats, cancellation, and `Promise.all` concurrency tests), built frontend views F2–F5 (events dashboard, booking modal, ticket-stub booking cards, admin console), ran the release audit (`docs/REVIEW.md`), captured UI screenshots, drafted initial documentation, and handled connectivity/deployment troubleshooting (CORS allowlists, production env validation, seed data, and SPA rewrites).
 
 ### How I Managed the Workflow
