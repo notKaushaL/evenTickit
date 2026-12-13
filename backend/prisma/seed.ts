@@ -26,23 +26,26 @@ export async function seedAdmin(db: PrismaClient, config: SeedAdminConfig) {
   });
 }
 
+async function runSeedCli(): Promise<void> {
+  try {
+    const admin = await seedAdmin(prisma, {
+      name: env.ADMIN_NAME,
+      email: env.ADMIN_EMAIL,
+      password: env.ADMIN_PASSWORD,
+    });
+    console.log(`Seeded admin account: ${admin.email}`);
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
 const isMainModule =
   Boolean(process.argv[1]) &&
   path.resolve(process.argv[1]!) === fileURLToPath(import.meta.url);
 
 if (isMainModule) {
-  seedAdmin(prisma, {
-    name: env.ADMIN_NAME,
-    email: env.ADMIN_EMAIL,
-    password: env.ADMIN_PASSWORD,
-  })
-    .then(async (admin) => {
-      console.log(`Seeded admin account: ${admin.email}`);
-      await prisma.$disconnect();
-    })
-    .catch(async (err) => {
-      console.error("Failed to seed admin account:", err);
-      await prisma.$disconnect();
-      process.exit(1);
-    });
+  runSeedCli().catch((err) => {
+    console.error("Failed to seed admin account:", err);
+    process.exitCode = 1;
+  });
 }

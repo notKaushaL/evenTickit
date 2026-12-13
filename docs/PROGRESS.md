@@ -14,8 +14,8 @@
 | # | Task | Status | Tests | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | Health route + `AppError` classes + `errorHandler` | Done | 5 unit | `GET /api/health`, `AppError` hierarchy & centralized `errorHandler` |
-| 2 | `POST /api/auth/register` | Todo | — | User signup, bcryptjs, JWT, no `ADMIN` escalation |
-| 3 | `POST /api/auth/login` + `authenticate` & `requireAdmin` + `prisma/seed.ts` | Todo | — | Auth middleware & idempotent admin seed |
+| 2 | `POST /api/auth/register` | Done | 4 integration | `POST /api/auth/register`, `bcryptjs`, JWT, no `ADMIN` escalation |
+| 3 | `POST /api/auth/login` + `authenticate` & `requireAdmin` + `prisma/seed.ts` | Done | 9 integration | `POST /api/auth/login`, `authenticate` & `requireAdmin`, idempotent `prisma/seed.ts` |
 | 4 | `POST /api/events` | Todo | — | Admin event creation & `eventCode` normalization |
 | 5 | `GET /api/events` + `GET /api/events/search` | Todo | — | Upcoming events & multi-filter search |
 | 6 | `PUT /api/events/:id` + `DELETE /api/events/:id` | Todo | — | Update rules & delete conflict guard |
