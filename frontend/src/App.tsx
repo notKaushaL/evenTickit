@@ -4,6 +4,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
+import { EventsPage } from "@/pages/EventsPage";
 
 function AppShell() {
   return (
@@ -52,16 +53,7 @@ function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
-          <Route
-            path="/"
-            element={
-              <ViewPlaceholder
-                title="Upcoming Events"
-                description="Events dashboard and search filters will appear here."
-                milestone="F2–F3"
-              />
-            }
-          />
+          <Route path="/" element={<EventsPage />} />
           <Route
             path="/bookings"
             element={

@@ -16,9 +16,9 @@
 | 1 | Health route + `AppError` classes + `errorHandler` | Done | 5 unit | `GET /api/health`, `AppError` hierarchy & centralized `errorHandler` |
 | 2 | `POST /api/auth/register` | Done | 4 integration | `POST /api/auth/register`, `bcryptjs`, JWT, no `ADMIN` escalation |
 | 3 | `POST /api/auth/login` + `authenticate` & `requireAdmin` + `prisma/seed.ts` | Done | 9 integration | `POST /api/auth/login`, `authenticate` & `requireAdmin`, idempotent `prisma/seed.ts` |
-| 4 | `POST /api/events` | Todo | — | Admin event creation & `eventCode` normalization |
-| 5 | `GET /api/events` + `GET /api/events/search` | Todo | — | Upcoming events & multi-filter search |
-| 6 | `PUT /api/events/:id` + `DELETE /api/events/:id` | Todo | — | Update rules & delete conflict guard |
+| 4 | `POST /api/events` | Done | 8 integration | Admin event creation, `eventCode` normalization & validation |
+| 5 | `GET /api/events` + `GET /api/events/search` | Done | 12 integration | Upcoming events & multi-filter search |
+| 6 | `PUT /api/events/:id` + `DELETE /api/events/:id` | Done | 6 integration | Update rules & delete conflict guard |
 | 7 | `POST /api/events/:id/book` | Todo | — | Transactional conditional seat decrement & snapshot |
 | 8 | `POST /api/events/:id/add-seats` | Todo | — | Admin atomic seat increment |
 | 9 | `GET /api/bookings/me` + `POST /api/bookings/:id/cancel` | Todo | — | User bookings list & transactional cancellation |
@@ -29,8 +29,8 @@
 | # | Task | Status | Tests | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | F1 | Auth (`/login`, `/register`) + `ProtectedRoute` | Done | — | `/login`, `/register`, `Navbar`, `ProtectedRoute`, loading & inline error states |
-| F2 | Events dashboard + search/filter bar (`/`) | Todo | — | Upcoming events + live search filters |
-| F3 | Booking modal with live total & disabled states | Todo | — | Sold-out & past-event guards |
+| F2 | Events dashboard + search/filter bar (`/`) | Done | — | Upcoming events grid, live search filters, loading/empty/error states |
+| F3 | Booking modal with live total & disabled states | Done | — | Venue/date summary, quantity stepper, live total, toast & list refresh |
 | F4 | My Bookings ticket-stub cards + cancel confirmation (`/bookings`) | Todo | — | Dashed vertical divider & status/time cancel guard |
 | F5 | Admin CRUD table + add/edit/delete/add-seats modals (`/admin`) | Todo | — | Admin-only management UI |
 
