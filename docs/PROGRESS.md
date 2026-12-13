@@ -38,6 +38,6 @@
 
 | # | Task | Status | Tests | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| R1 | Final-review audit | Todo | — | Pass/Fail audit via `final-review` skill |
-| R2 | Deployment | Todo | — | Production build, env config & hosted deploy |
-| R3 | `README.md` with setup, screenshots & coverage report | Todo | — | Final documentation polish |
+| R1 | Final-review audit | Done | — | All six audit categories PASS; report in `docs/REVIEW.md` |
+| R2 | Deployment | Blocked | — | Production builds verified; hosted deploy needs a target/credentials |
+| R3 | `README.md` with setup, screenshots & coverage report | Done | — | Root `README.md`, 7 screenshots in `docs/screenshots/`, 88.97% statement coverage |
