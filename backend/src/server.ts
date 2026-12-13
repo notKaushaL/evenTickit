@@ -1,11 +1,15 @@
+import "dotenv/config";
+
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { prisma } from "./config/prisma.js";
 
+const HOST = "0.0.0.0";
+
 const app = createApp({ corsOrigin: env.CORS_ORIGIN });
 
-const server = app.listen(env.PORT, () => {
-  console.log(`Seatgrid API listening on http://localhost:${env.PORT}`);
+const server = app.listen(env.PORT, HOST, () => {
+  console.log(`Seatgrid API listening on http://${HOST}:${env.PORT}`);
 });
 
 let isShuttingDown = false;

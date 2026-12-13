@@ -39,5 +39,5 @@
 | # | Task | Status | Tests | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | R1 | Final-review audit | Done | — | All six audit categories PASS; report in `docs/REVIEW.md` |
-| R2 | Deployment | Blocked | — | Production builds verified; hosted deploy needs a target/credentials |
-| R3 | `README.md` with setup, screenshots & coverage report | Done | — | Root `README.md`, 7 screenshots in `docs/screenshots/`, 88.97% statement coverage |
+| R2 | Deployment | Blocked | — | Neon/Render/Vercel config and `vercel.json` ready; hosted deploy needs provider credentials |
+| R3 | `README.md` with setup, screenshots & coverage report | Done | — | Root `README.md`, 7 screenshots in `docs/screenshots/`, 88.94% statement coverage |

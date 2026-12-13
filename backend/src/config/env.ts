@@ -12,9 +12,15 @@ const envSchema = z.object({
   TEST_DATABASE_URL: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   JWT_SECRET: z.string().min(1, "JWT_SECRET is required"),
   JWT_EXPIRES_IN: z.string().min(1).default("7d"),
-  ADMIN_NAME: z.string().min(1, "ADMIN_NAME is required"),
-  ADMIN_EMAIL: z.string().email("ADMIN_EMAIL must be a valid email address"),
-  ADMIN_PASSWORD: z.string().min(8, "ADMIN_PASSWORD must be at least 8 characters"),
+  ADMIN_NAME: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  ADMIN_EMAIL: z.preprocess(
+    emptyToUndefined,
+    z.string().email("ADMIN_EMAIL must be a valid email address").optional(),
+  ),
+  ADMIN_PASSWORD: z.preprocess(
+    emptyToUndefined,
+    z.string().min(8, "ADMIN_PASSWORD must be at least 8 characters").optional(),
+  ),
   CORS_ORIGIN: z.string().min(1).default("http://localhost:5173"),
 });
 

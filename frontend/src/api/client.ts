@@ -16,13 +16,48 @@ import type {
 } from "@/types/api";
 
 export const AUTH_TOKEN_STORAGE_KEY = "seatgrid_token";
+export const AUTH_USER_STORAGE_KEY = "seatgrid_user";
+export const AUTH_UNAUTHORIZED_EVENT = "seatgrid:unauthorized";
 
 const DEFAULT_API_URL = "http://localhost:4000/api";
 
+/** Normalizes VITE_API_URL to a single base URL ending in /api. */
+export function resolveApiBaseUrl(configured?: string): string {
+  const raw =
+    typeof configured === "string" && configured.trim() ? configured.trim() : DEFAULT_API_URL;
+  const withoutTrailingSlash = raw.replace(/\/+$/, "");
+  const collapsed = withoutTrailingSlash.replace(/(?:\/api)+$/i, "/api");
+
+  try {
+    const url = new URL(collapsed);
+    const path = url.pathname.replace(/\/+$/, "");
+    url.pathname = /\/api$/i.test(path) ? path : `${path}/api`.replace(/\/{2,}/g, "/");
+    return url.toString().replace(/\/+$/, "");
+  } catch {
+    return collapsed;
+  }
+}
+
 function getApiBaseUrl(): string {
-  const configured = import.meta.env.VITE_API_URL;
-  const base = typeof configured === "string" && configured.trim() ? configured.trim() : DEFAULT_API_URL;
-  return base.replace(/\/+$/, "");
+  return resolveApiBaseUrl(import.meta.env.VITE_API_URL);
+}
+
+/** Clears stale credentials and notifies the auth provider that the session expired. */
+function clearStoredAuth(): void {
+  try {
+    window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    window.localStorage.removeItem(AUTH_USER_STORAGE_KEY);
+  } catch {
+    // Ignore storage failures while clearing a stale session.
+  }
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
+  }
+}
+
+function isAuthEndpoint(path: string): boolean {
+  return path.startsWith("/auth/login") || path.startsWith("/auth/register");
 }
 
 export function getStoredToken(): string | null {
@@ -111,7 +146,11 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   }
 
   if (!response.ok) {
-    throw await parseErrorResponse(response);
+    const error = await parseErrorResponse(response);
+    if (response.status === 401 && !isAuthEndpoint(normalizedPath)) {
+      clearStoredAuth();
+    }
+    throw error;
   }
 
   if (response.status === 204) {

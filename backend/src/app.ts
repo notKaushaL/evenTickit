@@ -29,16 +29,67 @@ export interface CreateAppOptions {
   eventBookingsRouter?: Router;
 }
 
+const DEFAULT_CORS_ORIGIN = "http://localhost:5173";
+
+const LOOPBACK_DEV_ORIGINS = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:4173",
+  "http://127.0.0.1:4173",
+  "http://localhost:5174",
+  "http://127.0.0.1:5174",
+];
+
+/** Trims an origin and removes trailing slashes so comparisons are stable. */
+function normalizeOrigin(origin: string): string {
+  return origin.trim().replace(/\/+$/, "");
+}
+
+/** Resolves the comma-separated CORS allowlist, adding loopback origins outside production. */
+export function resolveCorsOrigins(configured?: string): string[] {
+  const origins = (configured ?? process.env.CORS_ORIGIN ?? "")
+    .split(",")
+    .map(normalizeOrigin)
+    .filter((origin) => origin.length > 0);
+
+  if (origins.length === 0) {
+    origins.push(DEFAULT_CORS_ORIGIN);
+  }
+
+  const nodeEnv = process.env.NODE_ENV ?? "development";
+  if (nodeEnv !== "production") {
+    for (const devOrigin of LOOPBACK_DEV_ORIGINS) {
+      if (!origins.includes(devOrigin)) {
+        origins.push(devOrigin);
+      }
+    }
+  }
+
+  return origins;
+}
+
 /** Builds and configures the Express application with security middleware, routes, and error handling. */
 export function createApp(options: CreateAppOptions = {}): Express {
   const app = express();
 
-  app.use(helmet());
+  const allowedOrigins = resolveCorsOrigins(options.corsOrigin);
+
+  // CORS runs first so preflights and error responses always carry the correct headers.
   app.use(
     cors({
-      origin: options.corsOrigin ?? process.env.CORS_ORIGIN ?? "http://localhost:5173",
+      origin(origin, callback) {
+        if (!origin || allowedOrigins.includes(normalizeOrigin(origin))) {
+          callback(null, true);
+          return;
+        }
+        callback(null, false);
+      },
+      methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+      allowedHeaders: ["Content-Type", "Authorization"],
+      optionsSuccessStatus: 204,
     }),
   );
+  app.use(helmet());
   app.use(express.json());
 
   app.get("/api/health", (_req, res) => {

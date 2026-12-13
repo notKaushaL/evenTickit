@@ -1,8 +1,11 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { AUTH_TOKEN_STORAGE_KEY, authApi } from "@/api/client";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  AUTH_TOKEN_STORAGE_KEY,
+  AUTH_UNAUTHORIZED_EVENT,
+  AUTH_USER_STORAGE_KEY,
+  authApi,
+} from "@/api/client";
 import type { AuthResponse, LoginInput, RegisterInput, User } from "@/types/api";
-
-const AUTH_USER_STORAGE_KEY = "seatgrid_user";
 
 interface AuthState {
   token: string | null;
@@ -53,6 +56,15 @@ function readInitialAuthState(): AuthState {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [auth, setAuth] = useState<AuthState>(readInitialAuthState);
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setAuth({ token: null, user: null });
+    };
+
+    window.addEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+    return () => window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+  }, []);
 
   const persistAuth = useCallback((data: AuthResponse) => {
     try {

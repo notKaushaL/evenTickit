@@ -19,7 +19,7 @@
 ```powershell
 cd backend
 npm test                    # 5 files / 62 tests passed
-npm run test:coverage       # 88.97% statements, 72.82% branches
+npm run test:coverage       # 88.94% statements, 71.98% branches
 npm run build
 
 cd ..\frontend
@@ -31,7 +31,7 @@ npm run lint                # warnings only (see notes)
 
 ### 1. Specification Compliance — PASS
 
-- All 12 endpoints are present and mounted in `backend/src/app.ts:44-78`, with routers defined in `backend/src/modules/auth/auth.routes.ts`, `backend/src/modules/events/events.routes.ts`, and `backend/src/modules/bookings/bookings.routes.ts`.
+- All 12 endpoints are present and mounted in `backend/src/app.ts:104-129`, with routers defined in `backend/src/modules/auth/auth.routes.ts`, `backend/src/modules/events/events.routes.ts`, and `backend/src/modules/bookings/bookings.routes.ts`.
 - `GET /api/events/search` is registered before any `/:id` event route in `backend/src/modules/events/events.routes.ts:10-14`.
 - `Decimal` values are converted with `.toNumber()` in `backend/src/modules/events/events.repository.ts:68-81` and `backend/src/modules/bookings/bookings.repository.ts:68-95`; timestamps use `.toISOString()`.
 - The standard error envelope is emitted centrally in `backend/src/middleware/errorHandler.ts:6-20`; `AppError` status/code pairs live in `backend/src/errors.ts:16-43`.
@@ -55,7 +55,9 @@ npm run lint                # warnings only (see notes)
 - Public registration hard-codes `role: "USER"` in `backend/src/modules/auth/auth.service.ts:40-45`; there is no role field in the registration schema.
 - `passwordHash` is never included in public DTOs (`backend/src/modules/auth/auth.repository.ts:33-41`).
 - Raw Prisma errors are mapped or converted to `500 INTERNAL_ERROR` in `backend/src/middleware/errorHandler.ts:31-72`.
-- `helmet()`, CORS, JSON parsing, and Zod-validated env loading are active (`backend/src/app.ts:36-42`, `backend/src/config/env.ts:7-32`).
+- `helmet()`, CORS, JSON parsing, and Zod-validated env loading are active (`backend/src/app.ts:77-94`, `backend/src/config/env.ts:7-36`).
+- CORS runs before `helmet()` and all routes, accepts a comma-separated origin allowlist, and adds loopback dev/preview origins outside production (`backend/src/app.ts:22-94`).
+- Public signup cannot assign `ADMIN`; invalid or expired bearer tokens return `401` and the client clears stale credentials (`frontend/src/api/client.ts:42-51,150`).
 - `git ls-files` confirms `.env` and `backend/src/generated/` are untracked; `.gitignore:5-8` excludes them.
 
 ### 5. Frontend Correctness — PASS
@@ -71,11 +73,21 @@ npm run lint                # warnings only (see notes)
 
 - Prisma schema includes the required indexes and restricts deletes (`backend/prisma/schema.prisma:52-68`); the init migration matches the schema (`backend/prisma/migrations/20261213092042_init/migration.sql`).
 - `.env.example` documents every backend and frontend variable.
-- Root `README.md` includes setup, screenshots, API contract, testing, and the coverage summary.
+- Root `README.md` includes setup, two-terminal run instructions, screenshots, API contract, deployment steps, testing, and the coverage summary.
 - `.gitignore` excludes dependencies, builds, coverage, `.env` files, and generated Prisma clients.
+
+### 7. Runtime & Deployment Hardening — PASS
+
+- CORS preflights return `204` with the matching `Access-Control-Allow-Origin` for `localhost:5173`, `127.0.0.1:5173`, and `localhost:4173`; production uses only the comma-separated `CORS_ORIGIN` allowlist.
+- The API binds to `0.0.0.0` and loads `dotenv/config` before app imports (`backend/src/server.ts:1-13`), so Render and localhost connect reliably.
+- `DATABASE_URL` and `JWT_SECRET` are validated at API startup; `TEST_DATABASE_URL` and admin seed variables are optional and validated by the test setup and `prisma/seed.ts` instead (`backend/src/config/env.ts:7-40`, `backend/prisma/seed.ts:123-153`).
+- `npm run build` runs `prisma generate && tsc`, and `npm start` runs the compiled `node dist/server.js`.
+- The idempotent seed upserts six 2027 demo events across all categories, including a 4-seat event and a sold-out event, without resetting existing inventory (`backend/prisma/seed.ts:31-119`).
+- The frontend normalizes `VITE_API_URL` (default, trailing slash, duplicate/missing `/api`) and only shows the network message for genuine fetch failures (`frontend/src/api/client.ts:20-51,122-146`).
+- `frontend/vercel.json` rewrites all SPA paths to `/index.html`.
 
 ## Notes / Non-Blocking Observations
 
-- `npm run lint` reports five warnings: three `react/only-export-components` notices in shadcn/ui and auth context files, and two `react(set-state-in-effect)` notices on the standard data-fetching effects. There are no lint errors.
+- `npm run lint` reports six warnings: three `react/only-export-components` notices in shadcn/ui and auth context files, plus three `react(set-state-in-effect)` notices on the standard data-fetching effects. There are no lint errors.
 - The screenshot set in `docs/screenshots/` was captured against a local demo dataset; credentials are not committed.
-- Hosted deployment is intentionally not performed: no deployment target or provider credentials were supplied. Production build and environment configuration steps are documented in `README.md`.
+- Hosted deployment is prepared but not performed: Neon, Render, and Vercel steps plus live URL placeholders are documented in `README.md`; provider credentials were not supplied to the agent.

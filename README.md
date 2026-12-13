@@ -110,20 +110,27 @@ npx prisma generate
 npx prisma migrate dev
 npm run db:test:push
 npm run prisma:seed
-npm run dev
 ```
 
-The API starts at **http://localhost:4000**. `npm run prisma:seed` is idempotent and creates or updates the admin account from `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`.
+`npm run prisma:seed` is idempotent: it creates or updates the admin account from `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`, then upserts six 2027 demo events (including one low-seat event and one sold-out event) without resetting existing inventory.
 
-### 4. Configure and start the frontend
+### 4. Run both services in two terminals
+
+Keep both terminals open while developing:
 
 ```powershell
-cd ..\frontend
-Copy-Item .env.example .env
-npm run dev
+# Terminal 1 - backend API
+npm --prefix backend run dev
 ```
 
-The app starts at **http://localhost:5173**. `VITE_API_URL` should point at the API base URL (`http://localhost:4000/api`).
+```powershell
+# Terminal 2 - frontend SPA
+npm --prefix frontend run dev
+```
+
+The API starts at **http://localhost:4000** and the app at **http://localhost:5173**. `VITE_API_URL` should point at the API base URL (`http://localhost:4000/api`).
+
+> If the UI shows `Unable to reach the server. Please check your connection.`, the backend is usually not running. Start Terminal 1, confirm `http://localhost:4000/api/health` returns `{"status":"ok"}`, and make sure you opened `http://localhost:5173` rather than a preview port.
 
 ## Environment Variables
 
@@ -132,15 +139,18 @@ The app starts at **http://localhost:5173**. `VITE_API_URL` should point at the 
 | Variable | Required | Purpose |
 | :--- | :---: | :--- |
 | `PORT` | No | API port (default `4000`) |
+| `NODE_ENV` | No | `development`, `test`, or `production` (default `development`) |
 | `DATABASE_URL` | Yes | PostgreSQL connection for local development |
 | `DIRECT_URL` | No | Direct connection used by Prisma CLI |
-| `TEST_DATABASE_URL` | Yes for tests | Separate test database; the suite refuses to run against `events_dev` |
+| `TEST_DATABASE_URL` | Tests only | Separate test database; the suite refuses to run against `events_dev` |
 | `JWT_SECRET` | Yes | HMAC secret used to sign bearer tokens |
 | `JWT_EXPIRES_IN` | No | Token lifetime (default `7d`) |
-| `ADMIN_NAME` | Yes | Seeded admin display name |
-| `ADMIN_EMAIL` | Yes | Seeded admin email |
-| `ADMIN_PASSWORD` | Yes | Seeded admin password (minimum 8 characters) |
-| `CORS_ORIGIN` | No | Allowed frontend origin (default `http://localhost:5173`) |
+| `ADMIN_NAME` | Seeding only | Seeded admin display name |
+| `ADMIN_EMAIL` | Seeding only | Seeded admin email |
+| `ADMIN_PASSWORD` | Seeding only | Seeded admin password (minimum 8 characters) |
+| `CORS_ORIGIN` | No | Comma-separated allowed frontend origins (default `http://localhost:5173`; loopback dev/preview ports are always allowed outside production) |
+
+> Admin seed variables are validated by `prisma/seed.ts`, not at API startup, so production hosts can boot without seed-only configuration.
 
 ### Frontend (`frontend/.env`)
 
@@ -196,7 +206,7 @@ The integration suite runs sequentially against `events_test`, clears tables in 
 
 | Statements | Branches | Functions | Lines |
 | :---: | :---: | :---: | :---: |
-| 88.97% | 72.82% | 98.88% | 88.77% |
+| 88.94% | 71.98% | 98.93% | 88.75% |
 
 The full HTML report is generated at `backend/coverage/index.html` (ignored by Git).
 
@@ -223,27 +233,70 @@ routes → thin controller → Zod validator → service → repository
 
 ## Deployment
 
-Production builds are verified locally:
+**Live links** — replace these placeholders after your first deploy:
+
+| Service | URL |
+| :--- | :--- |
+| Frontend (Vercel) | `https://<your-app>.vercel.app` |
+| API (Render) | `https://<your-service>.onrender.com/api` |
+| Database (Neon) | Managed PostgreSQL (connection string kept in host env vars) |
+
+### 1. Database — Neon PostgreSQL
+
+Create a free Neon project and copy both connection strings:
+
+- **Pooled** URL (hostname contains `-pooler`) → `DATABASE_URL`
+- **Direct** URL (pooling off) → `DIRECT_URL`
+
+If `pg` logs an SSL `channel_binding` error, remove `&channel_binding=require` from both URLs.
+
+### 2. Backend — Render
+
+| Field | Value |
+| :--- | :--- |
+| Root Directory | `backend` |
+| Runtime | Node |
+| Build Command | `npm install --include=dev && npm run build && npx prisma migrate deploy` |
+| Start Command | `npm start` (runs `node dist/server.js`) |
+
+Environment variables:
+
+```text
+NODE_ENV=production
+DATABASE_URL=<Neon pooled URL>
+DIRECT_URL=<Neon direct URL>
+JWT_SECRET=<64-char random hex>
+JWT_EXPIRES_IN=7d
+CORS_ORIGIN=https://<your-app>.vercel.app
+```
+
+Seed the hosted database once from your machine:
 
 ```powershell
 cd backend
-npm run build
-
-cd ..\frontend
-npm run build
+$env:DATABASE_URL="<Neon pooled URL>"
+$env:DIRECT_URL="<Neon direct URL>"
+$env:ADMIN_NAME="Seatgrid Admin"
+$env:ADMIN_EMAIL="admin@seatgrid.local"
+$env:ADMIN_PASSWORD="<strong demo password>"
+npm run prisma:seed
+Remove-Item Env:DATABASE_URL, Env:DIRECT_URL, Env:ADMIN_NAME, Env:ADMIN_EMAIL, Env:ADMIN_PASSWORD
 ```
 
-Deploy the backend with `NODE_ENV=production`, a managed PostgreSQL URL, a strong `JWT_SECRET`, and the admin seed variables. Set `VITE_API_URL` at frontend build time so the client points at the deployed API.
-
-### Vercel frontend (SPA rewrite)
-
-`frontend/vercel.json` rewrites all paths to `/index.html`, so client-side routes such as `/bookings` and `/admin` resolve correctly on a hard refresh. To deploy:
+### 3. Frontend — Vercel
 
 1. Import the repository into Vercel and set the project root to `frontend`.
-2. Add `VITE_API_URL` as a build environment variable.
-3. Deploy; the SPA rewrite is applied automatically.
+2. Add `VITE_API_URL=https://<your-service>.onrender.com/api` as a build environment variable.
+3. Deploy. `frontend/vercel.json` rewrites all paths to `/index.html`, so `/bookings` and `/admin` resolve on hard refresh.
 
-A hosted backend deployment is not included in this repository because no deployment target or credentials were provided.
+After changing `VITE_API_URL`, trigger a redeploy because Vite bakes env vars in at build time. The first request to a sleeping Render Free instance can take 30–50 seconds.
+
+### Local production build
+
+```powershell
+npm --prefix backend run build
+npm --prefix frontend run build
+```
 
 ## My AI Usage
 
@@ -251,7 +304,7 @@ A hosted backend deployment is not included in this repository because no deploy
 - **Gemini (Web):** Brainstormed the tech stack choice (Node.js/TypeScript over Ruby on Rails), edge cases (atomic inventory updates, booking price snapshots, delete protection, error envelope), monochrome off-white design tokens, and step-by-step execution plan.
 - **Google Stitch:** Generated the initial monochrome web screens for Seatgrid and derived the `DESIGN.md` design tokens.
 - **Google Antigravity (Gemini 4 Hydrogen):** Initialized the repository spec/workflow files (`AGENTS.md`, `docs/SPEC.md`, `docs/PROGRESS.md`, `.agents/skills/`), scaffolded the Express/TypeScript/Prisma 7 backend and Vite/React/Tailwind v4 frontend, built Milestone 1 (health + error handler), Milestones 2–3 (auth endpoints, JWT/admin middleware, idempotent admin seed), and frontend view F1 (auth pages, navbar, protected routes).
-- **OpenCode CLI (`DeepSeek V4.1 Flash Free`):** Completed the remaining backend features under Red-Green-Refactor TDD (Events CRUD/search, Bookings, add-seats, cancellation, and `Promise.all` concurrency tests), built frontend views F2–F5 (events dashboard, booking modal, ticket-stub booking cards, admin console), ran the release audit (`docs/REVIEW.md`), captured UI screenshots, and drafted initial documentation.
+- **OpenCode CLI (`DeepSeek V4.1 Flash Free`):** Completed the remaining backend features under Red-Green-Refactor TDD (Events CRUD/search, Bookings, add-seats, cancellation, and `Promise.all` concurrency tests), built frontend views F2–F5 (events dashboard, booking modal, ticket-stub booking cards, admin console), ran the release audit (`docs/REVIEW.md`), captured UI screenshots, drafted initial documentation, and handled connectivity/deployment troubleshooting (CORS allowlists, production env validation, seed data, and SPA rewrites).
 
 ### How I Managed the Workflow
 - Kept a single written contract (`docs/SPEC.md` and `DESIGN.md`) plus explicit agent instructions (`AGENTS.md`) so both Antigravity and OpenCode followed the same layered architecture (`routes -> controller -> validator -> service -> repository`), Prisma 7 ESM conventions, and UI tokens without drifting.
