@@ -19,10 +19,10 @@
 | 4 | `POST /api/events` | Done | 8 integration | Admin event creation, `eventCode` normalization & validation |
 | 5 | `GET /api/events` + `GET /api/events/search` | Done | 12 integration | Upcoming events & multi-filter search |
 | 6 | `PUT /api/events/:id` + `DELETE /api/events/:id` | Done | 6 integration | Update rules & delete conflict guard |
-| 7 | `POST /api/events/:id/book` | Todo | — | Transactional conditional seat decrement & snapshot |
-| 8 | `POST /api/events/:id/add-seats` | Todo | — | Admin atomic seat increment |
-| 9 | `GET /api/bookings/me` + `POST /api/bookings/:id/cancel` | Todo | — | User bookings list & transactional cancellation |
-| 10 | Concurrency integration tests (`Promise.all` double-book & double-cancel) | Todo | — | Parallel race-condition verification on `events_test` |
+| 7 | `POST /api/events/:id/book` | Done | 5 integration | Transactional conditional seat decrement & price snapshot |
+| 8 | `POST /api/events/:id/add-seats` | Done | 4 integration | Admin atomic seat increment |
+| 9 | `GET /api/bookings/me` + `POST /api/bookings/:id/cancel` | Done | 6 integration | User bookings list & transactional cancellation with seat restore |
+| 10 | Concurrency integration tests (`Promise.all` double-book & double-cancel) | Done | 2 integration | Parallel race-condition verification on `events_test` |
 
 ## Frontend Views
 
