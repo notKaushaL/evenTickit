@@ -14,6 +14,17 @@ const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
 });
 
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+const timeFormatter = new Intl.DateTimeFormat("en-US", {
+  hour: "numeric",
+  minute: "2-digit",
+});
+
 export function formatPrice(value: number): string {
   return currencyFormatter.format(Number.isFinite(value) ? value : 0);
 }
@@ -21,6 +32,16 @@ export function formatPrice(value: number): string {
 export function formatEventDateTime(value: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "Date to be announced" : dateTimeFormatter.format(date);
+}
+
+export function formatEventDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Date to be announced" : dateFormatter.format(date);
+}
+
+export function formatEventTime(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Time to be announced" : timeFormatter.format(date);
 }
 
 export function hasEventStarted(value: string, now: number = Date.now()): boolean {

@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatEventDateTime, formatPrice } from "@/lib/format";
+import { formatEventDate, formatEventTime, formatPrice } from "@/lib/format";
 import type { Event } from "@/types/api";
 
 interface AdminEventsTableProps {
@@ -69,7 +69,7 @@ export function AdminEventsTable({
                 <TableCell className="px-4 py-3 text-[14px] leading-[20px] font-medium tracking-[-0.01em] text-on-surface">
                   {event.name}
                 </TableCell>
-                <TableCell className="max-w-[220px] truncate px-4 py-3 text-[13px] leading-[18px] text-on-surface-variant">
+                <TableCell className="max-w-[160px] truncate px-4 py-3 text-[13px] leading-[18px] text-on-surface-variant">
                   {event.venue}
                 </TableCell>
                 <TableCell className="px-4 py-3">
@@ -78,7 +78,10 @@ export function AdminEventsTable({
                   </span>
                 </TableCell>
                 <TableCell className="px-4 py-3 font-mono text-[12px] leading-[16px] tracking-[0.02em] tabular-nums text-on-surface-variant">
-                  <time dateTime={event.dateTime}>{formatEventDateTime(event.dateTime)}</time>
+                  <time dateTime={event.dateTime} className="flex flex-col">
+                    <span>{formatEventDate(event.dateTime)}</span>
+                    <span className="text-muted-text">{formatEventTime(event.dateTime)}</span>
+                  </time>
                 </TableCell>
                 <TableCell className="px-4 py-3 text-right font-mono text-[14px] leading-[20px] font-medium tabular-nums text-on-surface">
                   {formatPrice(event.ticketPrice)}
