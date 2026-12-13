@@ -233,4 +233,30 @@ cd ..\frontend
 npm run build
 ```
 
-Deploy the backend with `NODE_ENV=production`, a managed PostgreSQL URL, a strong `JWT_SECRET`, and the admin seed variables. Serve `frontend/dist` from a static host and set `VITE_API_URL` at build time. A hosted deployment is not included in this repository because no deployment target or credentials are provided.
+Deploy the backend with `NODE_ENV=production`, a managed PostgreSQL URL, a strong `JWT_SECRET`, and the admin seed variables. Set `VITE_API_URL` at frontend build time so the client points at the deployed API.
+
+### Vercel frontend (SPA rewrite)
+
+`frontend/vercel.json` rewrites all paths to `/index.html`, so client-side routes such as `/bookings` and `/admin` resolve correctly on a hard refresh. To deploy:
+
+1. Import the repository into Vercel and set the project root to `frontend`.
+2. Add `VITE_API_URL` as a build environment variable.
+3. Deploy; the SPA rewrite is applied automatically.
+
+A hosted backend deployment is not included in this repository because no deployment target or credentials were provided.
+
+## My AI Usage
+
+### Tools Used
+- **Gemini (Web):** Brainstormed the tech stack choice (Node.js/TypeScript over Ruby on Rails), edge cases (atomic inventory updates, booking price snapshots, delete protection, error envelope), monochrome off-white design tokens, and step-by-step execution plan.
+- **Google Stitch:** Generated the initial monochrome web screens for Seatgrid and derived the `DESIGN.md` design tokens.
+- **Google Antigravity (Gemini 4 Hydrogen):** Initialized the repository spec/workflow files (`AGENTS.md`, `docs/SPEC.md`, `docs/PROGRESS.md`, `.agents/skills/`), scaffolded the Express/TypeScript/Prisma 7 backend and Vite/React/Tailwind v4 frontend, built Milestone 1 (health + error handler), Milestones 2–3 (auth endpoints, JWT/admin middleware, idempotent admin seed), and frontend view F1 (auth pages, navbar, protected routes).
+- **OpenCode CLI (`DeepSeek V4.1 Flash Free`):** Completed the remaining backend features under Red-Green-Refactor TDD (Events CRUD/search, Bookings, add-seats, cancellation, and `Promise.all` concurrency tests), built frontend views F2–F5 (events dashboard, booking modal, ticket-stub booking cards, admin console), ran the release audit (`docs/REVIEW.md`), captured UI screenshots, and drafted initial documentation.
+
+### How I Managed the Workflow
+- Kept a single written contract (`docs/SPEC.md` and `DESIGN.md`) plus explicit agent instructions (`AGENTS.md`) so both Antigravity and OpenCode followed the same layered architecture (`routes -> controller -> validator -> service -> repository`), Prisma 7 ESM conventions, and UI tokens without drifting.
+- Enforced Red-Green-Refactor pacing with separate commits and `Co-authored-by:` trailers rather than generating the entire app in one unverified prompt.
+- Validated migrations, idempotent database seeding, full Vitest coverage, production builds, and end-to-end localhost flows manually.
+
+### Reflection
+AI tools significantly accelerated boilerplate setup (Prisma 7 adapter wiring, Zod schemas, shadcn/ui forms) and helped catch subtle race conditions like concurrent double-bookings and double-cancellations early in the integration suite. Switching mid-project from Antigravity to OpenCode also showed the practical value of documenting architecture specs up front inside the repo—handoff took one prompt instead of restarting. At the same time, agent outputs still required active oversight: watching for contract drift between frontend and backend types, splitting commits cleanly between failing tests and implementations, verifying admin table actions stayed visible at desktop width, and confirming every requirement in `README.md` and `prompts/` was genuinely met.
