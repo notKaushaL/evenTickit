@@ -5,8 +5,8 @@
 | # | Task | Status | Tests | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | S1 | Repo, docs, AGENTS.md, skills & `.gitignore` | Done | — | Initialized docs & agent workflow |
-| S2 | Local PostgreSQL `events_dev` & `events_test` DBs | Todo | — | Create databases and verify connection |
-| S3 | Backend scaffold (`Express`, `TS`, `Prisma 7`, `Vitest`) & init migration | Todo | — | Scaffold `backend/` and run initial migration |
+| S2 | Local PostgreSQL `events_dev` & `events_test` DBs | Done | — | Local PostgreSQL `events_dev` & `events_test` created |
+| S3 | Backend scaffold (`Express`, `TS`, `Prisma 7`, `Vitest`) & init migration | In Progress | — | Scaffolded `backend/`, Prisma 7 validated & generated; awaiting `.env` & init migration |
 | S4 | `DESIGN.md` & frontend scaffold (`React`, `Vite`, `Tailwind`, `shadcn/ui`) | Todo | — | Design tokens + `frontend/` setup |
 
 ## Backend TDD Milestones
