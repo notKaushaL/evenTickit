@@ -112,11 +112,21 @@ npm run db:test:push
 npm run prisma:seed
 ```
 
-`npm run prisma:seed` is idempotent: it creates or updates the admin account from `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`, then upserts six 2027 demo events (including one low-seat event and one sold-out event) without resetting existing inventory.
+`npm run prisma:seed` is idempotent: it creates or updates the admin account from `ADMIN_NAME`, `ADMIN_EMAIL` (default `admin@seatgrid.local`), and `ADMIN_PASSWORD` in `backend/.env`, then upserts six 2027 demo events (including one low-seat event and one sold-out event) without resetting existing inventory.
 
-### 4. Run both services in two terminals
+### 4. Run both services
 
-Keep both terminals open while developing:
+Both the API (`4000`) and Vite SPA (`5173`) must be running at the same time.
+
+**Option A — One-command launcher (Windows PowerShell):**
+
+```powershell
+.\start-dev.ps1
+```
+
+This opens persistent backend and frontend PowerShell windows and waits for `http://localhost:4000/api/health` to respond.
+
+**Option B — Two separate terminals:**
 
 ```powershell
 # Terminal 1 - backend API
@@ -130,7 +140,7 @@ npm --prefix frontend run dev
 
 The API starts at **http://localhost:4000** and the app at **http://localhost:5173**. `VITE_API_URL` should point at the API base URL (`http://localhost:4000/api`).
 
-> If the UI shows `Unable to reach the server. Please check your connection.`, the backend is usually not running. Start Terminal 1, confirm `http://localhost:4000/api/health` returns `{"status":"ok"}`, and make sure you opened `http://localhost:5173` rather than a preview port.
+> **Troubleshooting:** If the UI shows `Unable to reach the server. Please check your connection.`, verify that the backend server is running on port `4000` (`http://localhost:4000/api/health` returns `{"status":"ok"}`), `frontend/.env` sets `VITE_API_URL=http://localhost:4000/api`, and `CORS_ORIGIN` includes your frontend origin (`http://localhost:5173`).
 
 ## Environment Variables
 
@@ -303,7 +313,7 @@ npm --prefix frontend run build
 ### Tools Used
 - **Gemini (Web):** Brainstormed the tech stack choice (Node.js/TypeScript over Ruby on Rails), edge cases (atomic inventory updates, booking price snapshots, delete protection, error envelope), monochrome off-white design tokens, and step-by-step execution plan.
 - **Google Stitch:** Generated the initial monochrome web screens for Seatgrid and derived the `DESIGN.md` design tokens.
-- **Google Antigravity (Gemini 4 Hydrogen):** Initialized the repository spec/workflow files (`AGENTS.md`, `docs/SPEC.md`, `docs/PROGRESS.md`, `.agents/skills/`), scaffolded the Express/TypeScript/Prisma 7 backend and Vite/React/Tailwind v4 frontend, built Milestone 1 (health + error handler), Milestones 2–3 (auth endpoints, JWT/admin middleware, idempotent admin seed), and frontend view F1 (auth pages, navbar, protected routes).
+- **Google Antigravity (Gemini 4 Hydrogen):** Initialized the repository spec/workflow files (`AGENTS.md`, `docs/SPEC.md`, `docs/PROGRESS.md`, `.agents/skills/`), scaffolded the Express/TypeScript/Prisma 7 backend and Vite/React/Tailwind v4 frontend, built Milestone 1 (health + error handler), Milestones 2–3 (auth endpoints, JWT/admin middleware, idempotent admin seed), frontend view F1 (auth pages, navbar, protected routes), and performed final verification (dual-stack Windows localhost binding fix, `start-dev.ps1` launcher, live HTTP smoke tests, and documentation/log packaging).
 - **OpenCode CLI (`DeepSeek V4.1 Flash Free`):** Completed the remaining backend features under Red-Green-Refactor TDD (Events CRUD/search, Bookings, add-seats, cancellation, and `Promise.all` concurrency tests), built frontend views F2–F5 (events dashboard, booking modal, ticket-stub booking cards, admin console), ran the release audit (`docs/REVIEW.md`), captured UI screenshots, drafted initial documentation, and handled connectivity/deployment troubleshooting (CORS allowlists, production env validation, seed data, and SPA rewrites).
 
 ### How I Managed the Workflow
