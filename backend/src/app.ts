@@ -1,11 +1,18 @@
 import cors from "cors";
-import express, { type Express } from "express";
+import express, { type Express, type Router } from "express";
 import helmet from "helmet";
+import { env } from "./config/env.js";
+import { prisma } from "./config/prisma.js";
 import { NotFoundError } from "./errors.js";
 import { errorHandler } from "./middleware/errorHandler.js";
+import { AuthController } from "./modules/auth/auth.controller.js";
+import { PrismaAuthRepository } from "./modules/auth/auth.repository.js";
+import { createAuthRouter } from "./modules/auth/auth.routes.js";
+import { AuthService } from "./modules/auth/auth.service.js";
 
 export interface CreateAppOptions {
   corsOrigin?: string;
+  authRouter?: Router;
 }
 
 /** Builds and configures the Express application with security middleware, routes, and error handling. */
@@ -23,6 +30,19 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.get("/api/health", (_req, res) => {
     res.status(200).json({ status: "ok" });
   });
+
+  const authRouter =
+    options.authRouter ??
+    createAuthRouter(
+      new AuthController(
+        new AuthService(new PrismaAuthRepository(prisma), {
+          secret: env.JWT_SECRET,
+          expiresIn: env.JWT_EXPIRES_IN,
+        }),
+      ),
+    );
+
+  app.use("/api/auth", authRouter);
 
   app.use((_req, _res, next) => {
     next(new NotFoundError("Route not found"));
