@@ -66,6 +66,20 @@ export const searchEventsQuerySchema = z
 
 export type SearchEventsInput = z.infer<typeof searchEventsQuerySchema>;
 
+const addSeatsSchema = z.object({
+  seats: z
+    .number()
+    .int("seats must be an integer")
+    .positive("seats must be at least 1")
+    .refine(Number.isSafeInteger, "seats must be a safe integer"),
+});
+
+export type AddSeatsInput = z.infer<typeof addSeatsSchema>;
+
+export function validateAddSeatsInput(payload: unknown): AddSeatsInput {
+  return addSeatsSchema.parse(payload);
+}
+
 export function validateCreateEventInput(payload: unknown): CreateEventInput {
   return createEventSchema.parse(payload);
 }

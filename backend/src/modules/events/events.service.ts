@@ -84,6 +84,16 @@ export class EventsService {
     return toPublicEvent(event);
   }
 
+  async addSeats(id: string, seats: number): Promise<PublicEvent> {
+    const existing = await this.eventsRepo.findById(id);
+    if (!existing) {
+      throw new NotFoundError("Event not found");
+    }
+
+    const event = await this.eventsRepo.addSeats(id, seats);
+    return toPublicEvent(event);
+  }
+
   async remove(id: string): Promise<void> {
     const existing = await this.eventsRepo.findById(id);
     if (!existing) {

@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { NotFoundError } from "../../errors.js";
 import type { EventsService } from "./events.service.js";
 import {
+  validateAddSeatsInput,
   validateCreateEventInput,
   validateSearchEventsQuery,
   validateUpdateEventInput,
@@ -52,6 +53,17 @@ export class EventsController {
       const id = requireEventId(req.params.id);
       const input = validateUpdateEventInput(req.body);
       const event = await this.eventsService.update(id, input);
+      res.status(200).json({ event });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  addSeats = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const id = requireEventId(req.params.id);
+      const input = validateAddSeatsInput(req.body);
+      const event = await this.eventsService.addSeats(id, input.seats);
       res.status(200).json({ event });
     } catch (err) {
       next(err);

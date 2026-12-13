@@ -61,6 +61,7 @@ export interface EventRepository {
   findByEventCode(eventCode: string): Promise<EventRecord | null>;
   create(data: CreateEventData): Promise<EventRecord>;
   update(id: string, data: UpdateEventData): Promise<EventRecord>;
+  addSeats(id: string, seats: number): Promise<EventRecord>;
   delete(id: string): Promise<void>;
   countBookingsByEventId(eventId: string): Promise<number>;
 }
@@ -164,6 +165,20 @@ export class PrismaEventRepository implements EventRepository {
         if (err.code === "P2025") {
           throw new NotFoundError("Event not found");
         }
+      }
+      throw err;
+    }
+  }
+
+  async addSeats(id: string, seats: number): Promise<EventRecord> {
+    try {
+      return await this.db.event.update({
+        where: { id },
+        data: { seatsAvailable: { increment: seats } },
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") {
+        throw new NotFoundError("Event not found");
       }
       throw err;
     }
