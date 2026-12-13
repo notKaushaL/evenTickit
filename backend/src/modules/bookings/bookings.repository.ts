@@ -4,7 +4,7 @@ import {
   type EventCategory,
   type PrismaClient,
 } from "../../generated/prisma/client.js";
-import { ConflictError, NotFoundError } from "../../errors.js";
+import { ConflictError, ForbiddenError, NotFoundError } from "../../errors.js";
 
 export interface BookingEventSummaryRecord {
   id: string;
@@ -62,6 +62,7 @@ export interface BookingRepository {
     now: Date,
   ): Promise<BookingRecord>;
   findForUser(userId: string): Promise<BookingWithEventRecord[]>;
+  cancel(bookingId: string, userId: string, now: Date): Promise<BookingRecord>;
 }
 
 export function toPublicBooking(booking: BookingRecord): PublicBooking {
@@ -176,6 +177,54 @@ export class PrismaBookingRepository implements BookingRepository {
           },
         },
       },
+    });
+  }
+
+  async cancel(bookingId: string, userId: string, now: Date): Promise<BookingRecord> {
+    return this.db.$transaction(async (tx) => {
+      const booking = await tx.booking.findUnique({
+        where: { id: bookingId },
+        include: { event: { select: { dateTime: true } } },
+      });
+
+      if (!booking) {
+        throw new NotFoundError("Booking not found");
+      }
+      if (booking.userId !== userId) {
+        throw new ForbiddenError("You can only cancel your own bookings");
+      }
+      if (booking.event.dateTime.getTime() <= now.getTime()) {
+        throw new ConflictError("Event has already started");
+      }
+      if (booking.status === "CANCELLED") {
+        throw new ConflictError("Booking is already cancelled");
+      }
+
+      const update = await tx.booking.updateMany({
+        where: { id: bookingId, userId, status: "CONFIRMED" },
+        data: { status: "CANCELLED" },
+      });
+
+      if (update.count === 0) {
+        const current = await tx.booking.findUnique({
+          where: { id: bookingId },
+          select: { userId: true },
+        });
+        if (!current) {
+          throw new NotFoundError("Booking not found");
+        }
+        if (current.userId !== userId) {
+          throw new ForbiddenError("You can only cancel your own bookings");
+        }
+        throw new ConflictError("Booking is no longer eligible for cancellation");
+      }
+
+      await tx.event.update({
+        where: { id: booking.eventId },
+        data: { seatsAvailable: { increment: booking.tickets } },
+      });
+
+      return tx.booking.findUniqueOrThrow({ where: { id: bookingId } });
     });
   }
 }

@@ -18,4 +18,9 @@ export class BookingsService {
     const bookings = await this.bookingsRepo.findForUser(userId);
     return bookings.map(toPublicBookingWithEvent);
   }
+
+  async cancel(userId: string, bookingId: string): Promise<PublicBooking> {
+    const booking = await this.bookingsRepo.cancel(bookingId, userId, new Date());
+    return toPublicBooking(booking);
+  }
 }
